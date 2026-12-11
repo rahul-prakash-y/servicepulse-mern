@@ -2,6 +2,8 @@ import cors from 'cors';
 import express from 'express';
 import morgan from 'morgan';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import incidentRoutes from './routes/incidentRoutes.js';
+import serviceRoutes from './routes/serviceRoutes.js';
 
 export const app = express();
 
@@ -17,5 +19,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+app.use('/api/services', serviceRoutes);
+app.use('/api/incidents', incidentRoutes);
 app.use('/api', notFoundHandler);
 app.use(errorHandler);
