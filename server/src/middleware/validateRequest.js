@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { AppError } from './errorHandler.js';
+import { assertPublicHttpTarget } from '../services/urlSafety.js';
 
 const environments = ['production', 'staging', 'development'];
 const severities = ['SEV-1', 'SEV-2', 'SEV-3'];
@@ -21,12 +22,10 @@ function requireNonEmptyString(body, field) {
 
 function runValidation(validation) {
   return (req, res, next) => {
-    try {
-      validation(req);
-      next();
-    } catch (error) {
-      next(error);
-    }
+    Promise.resolve()
+      .then(() => validation(req))
+      .then(() => next())
+      .catch(next);
   };
 }
 
@@ -39,7 +38,7 @@ export function validateObjectId(paramName = 'id') {
   };
 }
 
-export const validateServicePayload = runValidation((req) => {
+export const validateServicePayload = runValidation(async (req) => {
   const body = getBody(req);
   const allowedFields = new Set([
     'name',
@@ -69,6 +68,11 @@ export const validateServicePayload = runValidation((req) => {
   }
   if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
     throw new AppError('url must use HTTP or HTTPS.', 400, 'VALIDATION_ERROR');
+  }
+  try {
+    await assertPublicHttpTarget(body.url);
+  } catch {
+    throw new AppError('url must resolve only to public IP addresses.', 400, 'VALIDATION_ERROR');
   }
 
   if (body.environment !== undefined && !environments.includes(body.environment)) {

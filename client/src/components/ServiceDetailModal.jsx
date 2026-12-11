@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, AlertCircle, Clock, ExternalLink, Loader2, ShieldAlert, X } from 'lucide-react';
 import { getServiceById } from '../api/servicesApi';
 import { ENVIRONMENT_STYLES, formatRelativeTime, formatTimestamp } from '../utils/formatters';
@@ -15,28 +15,36 @@ export default function ServiceDetailModal({
   const [loading, setLoading] = useState(false);
   const [pinging, setPinging] = useState(false);
   const [error, setError] = useState(null);
+  const requestSequence = useRef(0);
 
   const loadDetail = useCallback(async () => {
     if (!serviceId) return;
-    setLoading(true);
-    setError(null);
+    const requestId = ++requestSequence.current;
     try {
       const data = await getServiceById(serviceId);
-      setDetail(data);
+      if (requestId === requestSequence.current) {
+        setDetail(data);
+      }
     } catch (err) {
-      setError(err.message || 'Failed to load service details.');
+      if (requestId === requestSequence.current) {
+        setError(err.message || 'Failed to load service details.');
+      }
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) {
+        setLoading(false);
+      }
     }
   }, [serviceId]);
 
   useEffect(() => {
+    let timer;
     if (isOpen && serviceId) {
-      loadDetail();
-    } else if (!isOpen) {
-      setDetail(null);
-      setError(null);
+      timer = setTimeout(() => loadDetail(), 0);
     }
+    return () => {
+      clearTimeout(timer);
+      requestSequence.current += 1;
+    };
   }, [isOpen, serviceId, loadDetail]);
 
   if (!isOpen) return null;

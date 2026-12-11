@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AlertCircle, CheckCircle2, Clock, Loader2, X } from 'lucide-react';
 import { formatTimestamp } from '../utils/formatters';
 import StatusBadge from './StatusBadge';
@@ -16,16 +16,18 @@ export default function IncidentModal({
   onResolveIncident,
 }) {
   // Create mode state
-  const [serviceId, setServiceId] = useState('');
+  const [serviceId, setServiceId] = useState(defaultServiceId);
   const [title, setTitle] = useState('');
   const [severity, setSeverity] = useState('SEV-2');
   const [note, setNote] = useState('');
 
   // Triage & Resolve mode state
-  const [activeIncident, setActiveIncident] = useState(null);
+  const [activeIncident, setActiveIncident] = useState(incident);
   const [updateMessage, setUpdateMessage] = useState('');
-  const [nextStatus, setNextStatus] = useState('Investigating');
-  const [rootCauseSummary, setRootCauseSummary] = useState('');
+  const [nextStatus, setNextStatus] = useState(
+    incident?.status === 'Open' ? 'Investigating' : incident?.status || 'Investigating'
+  );
+  const [rootCauseSummary, setRootCauseSummary] = useState(incident?.rootCauseSummary || '');
 
   const [error, setError] = useState(null);
   const [submittingUpdate, setSubmittingUpdate] = useState(false);
@@ -35,28 +37,12 @@ export default function IncidentModal({
   const currentIncident = activeIncident || incident;
   const isTriageMode = Boolean(currentIncident?._id);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setError(null);
-    if (incident) {
-      setActiveIncident(incident);
-      setNextStatus(incident.status === 'Open' ? 'Investigating' : incident.status);
-      setUpdateMessage('');
-      setRootCauseSummary(incident.rootCauseSummary || '');
-    } else {
-      setActiveIncident(null);
-      setServiceId(defaultServiceId || services[0]?._id || '');
-      setTitle('');
-      setSeverity('SEV-2');
-      setNote('');
-    }
-  }, [isOpen, incident, defaultServiceId, services]);
-
   if (!isOpen) return null;
 
   const handleCreate = async (event) => {
     event.preventDefault();
-    if (!serviceId) {
+    const selectedServiceId = serviceId || defaultServiceId || services[0]?._id || '';
+    if (!selectedServiceId) {
       setError('Please select an affected service.');
       return;
     }
@@ -69,7 +55,7 @@ export default function IncidentModal({
     setError(null);
     try {
       await onCreateIncident({
-        serviceId,
+        serviceId: selectedServiceId,
         title: title.trim(),
         severity,
         note: note.trim(),
@@ -194,7 +180,7 @@ export default function IncidentModal({
                 </label>
                 <select
                   id="incident-service"
-                  value={serviceId}
+                  value={serviceId || defaultServiceId || services[0]?._id || ''}
                   onChange={(e) => setServiceId(e.target.value)}
                   className="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1A73E8] focus:outline-none focus:ring-2 focus:ring-[#1A73E8]/20"
                 >

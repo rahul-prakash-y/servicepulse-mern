@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 import Navbar from './components/Navbar';
 import ServiceFormModal from './components/ServiceFormModal';
@@ -42,6 +42,7 @@ export default function App() {
 
   const {
     incidents,
+    openIncidentsCount,
     loading: incidentsLoading,
     error: incidentsError,
     filters: incidentFilters,
@@ -51,14 +52,6 @@ export default function App() {
     resolveIncident,
     refreshIncidents,
   } = useIncidents();
-
-  const [openIncidentsCount, setOpenIncidentsCount] = useState(0);
-
-  useEffect(() => {
-    if (!incidentFilters.status && !incidentFilters.severity && !incidentFilters.serviceId) {
-      setOpenIncidentsCount(incidents.filter((item) => item.status !== 'Resolved').length);
-    }
-  }, [incidents, incidentFilters]);
 
   const dismissToast = useCallback((id) => {
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
@@ -120,7 +113,7 @@ export default function App() {
       return result;
     } catch (err) {
       addToast(err.message || 'Health check failed.', 'error');
-      throw err;
+      return null;
     }
   };
 
@@ -211,40 +204,46 @@ export default function App() {
         )}
       </main>
 
-      <ServiceFormModal
-        isOpen={serviceFormOpen}
-        initialService={editingService}
-        onClose={() => {
-          setServiceFormOpen(false);
-          setEditingService(null);
-        }}
-        onSubmit={handleSaveService}
-      />
+      {serviceFormOpen && (
+        <ServiceFormModal
+          isOpen={serviceFormOpen}
+          initialService={editingService}
+          onClose={() => {
+            setServiceFormOpen(false);
+            setEditingService(null);
+          }}
+          onSubmit={handleSaveService}
+        />
+      )}
 
-      <ServiceDetailModal
-        serviceId={detailServiceId}
-        isOpen={Boolean(detailServiceId)}
-        onClose={() => setDetailServiceId(null)}
-        onPingService={handlePingService}
-        onReportIncident={handleOpenCreateIncident}
-      />
+      {detailServiceId && (
+        <ServiceDetailModal
+          serviceId={detailServiceId}
+          isOpen
+          onClose={() => setDetailServiceId(null)}
+          onPingService={handlePingService}
+          onReportIncident={handleOpenCreateIncident}
+        />
+      )}
 
-      <IncidentModal
-        isOpen={incidentModalState.isOpen}
-        incident={incidentModalState.incident}
-        services={services}
-        defaultServiceId={incidentModalState.defaultServiceId}
-        onClose={() =>
-          setIncidentModalState({
-            isOpen: false,
-            incident: null,
-            defaultServiceId: '',
-          })
-        }
-        onCreateIncident={handleCreateIncident}
-        onAddUpdate={handleAddIncidentUpdate}
-        onResolveIncident={handleResolveIncident}
-      />
+      {incidentModalState.isOpen && (
+        <IncidentModal
+          isOpen={incidentModalState.isOpen}
+          incident={incidentModalState.incident}
+          services={services}
+          defaultServiceId={incidentModalState.defaultServiceId}
+          onClose={() =>
+            setIncidentModalState({
+              isOpen: false,
+              incident: null,
+              defaultServiceId: '',
+            })
+          }
+          onCreateIncident={handleCreateIncident}
+          onAddUpdate={handleAddIncidentUpdate}
+          onResolveIncident={handleResolveIncident}
+        />
+      )}
 
       {toasts.length > 0 && (
         <div

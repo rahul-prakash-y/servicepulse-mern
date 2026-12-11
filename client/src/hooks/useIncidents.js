@@ -11,6 +11,7 @@ function buildCleanParams(filters) {
 
 export default function useIncidents(initialFilters = {}) {
   const [incidents, setIncidents] = useState([]);
+  const [openIncidentsCount, setOpenIncidentsCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState({
@@ -20,26 +21,45 @@ export default function useIncidents(initialFilters = {}) {
   });
 
   const filtersRef = useRef(filters);
-  filtersRef.current = filters;
+  const requestSequence = useRef(0);
+
+  useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
 
   const refreshIncidents = useCallback(async (overrideFilters) => {
+    const requestId = ++requestSequence.current;
     const activeFilters = overrideFilters ?? filtersRef.current;
     setLoading(true);
     setError(null);
     try {
       const data = await incidentsApi.getIncidents(buildCleanParams(activeFilters));
-      setIncidents(Array.isArray(data) ? data : []);
+      if (requestId === requestSequence.current) {
+        setIncidents(Array.isArray(data) ? data : []);
+        if (!activeFilters.status && !activeFilters.severity && !activeFilters.serviceId) {
+          setOpenIncidentsCount(
+            Array.isArray(data)
+              ? data.filter((incident) => incident.status !== 'Resolved').length
+              : 0
+          );
+        }
+      }
       return data;
     } catch (err) {
-      setError(err.message || 'Failed to load incidents.');
+      if (requestId === requestSequence.current) {
+        setError(err.message || 'Failed to load incidents.');
+      }
       return null;
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    refreshIncidents(filters);
+    const timer = setTimeout(() => refreshIncidents(filters), 0);
+    return () => clearTimeout(timer);
   }, [filters, refreshIncidents]);
 
   const createIncident = useCallback(
@@ -71,6 +91,7 @@ export default function useIncidents(initialFilters = {}) {
 
   return {
     incidents,
+    openIncidentsCount,
     loading,
     error,
     filters,

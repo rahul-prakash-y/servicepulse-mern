@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AlertCircle, Loader2, X } from 'lucide-react';
 
 const ENVIRONMENTS = ['production', 'staging', 'development'];
@@ -10,6 +10,17 @@ const INITIAL_FORM = {
   owner: '',
   latencyThresholdMs: 800,
 };
+
+function getInitialForm(service) {
+  if (!service) return INITIAL_FORM;
+  return {
+    name: service.name || '',
+    url: service.url || '',
+    environment: service.environment || 'production',
+    owner: service.owner || '',
+    latencyThresholdMs: service.latencyThresholdMs ?? 800,
+  };
+}
 
 function validateForm(values) {
   if (!values.name.trim()) {
@@ -37,27 +48,11 @@ function validateForm(values) {
 }
 
 export default function ServiceFormModal({ isOpen, initialService = null, onClose, onSubmit }) {
-  const [form, setForm] = useState(INITIAL_FORM);
+  const [form, setForm] = useState(() => getInitialForm(initialService));
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const isEditing = Boolean(initialService?._id);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setError(null);
-    if (initialService) {
-      setForm({
-        name: initialService.name || '',
-        url: initialService.url || '',
-        environment: initialService.environment || 'production',
-        owner: initialService.owner || '',
-        latencyThresholdMs: initialService.latencyThresholdMs ?? 800,
-      });
-    } else {
-      setForm(INITIAL_FORM);
-    }
-  }, [isOpen, initialService]);
 
   if (!isOpen) return null;
 

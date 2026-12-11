@@ -88,11 +88,16 @@ export async function deleteService(req, res) {
 }
 
 export async function pingService(req, res) {
-  const result = await pingServiceById(req.params.id);
+  const result = await pingServiceById(
+    req.params.id,
+    req.app.locals.healthFetchImpl || globalThis.fetch
+  );
   res.json({ success: true, data: result, error: null });
 }
 
 export async function pingAll(req, res) {
-  const results = await pingAllServices();
+  const results = await pingAllServices(
+    req.app.locals.healthFetchImpl || globalThis.fetch
+  );
   res.json({ success: true, data: results, error: null });
 }

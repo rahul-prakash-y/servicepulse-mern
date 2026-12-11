@@ -31,22 +31,33 @@ export default function useServices(initialFilters = {}) {
   const [isPingingAll, setIsPingingAll] = useState(false);
 
   const filtersRef = useRef(filters);
-  filtersRef.current = filters;
+  const requestSequence = useRef(0);
+
+  useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
 
   const refreshServices = useCallback(async (overrideFilters) => {
+    const requestId = ++requestSequence.current;
     const activeFilters = overrideFilters ?? filtersRef.current;
     setLoading(true);
     setError(null);
     try {
       const data = await servicesApi.getServices(buildCleanParams(activeFilters));
-      setServices(data?.services || []);
-      setSummary(data?.summary || DEFAULT_SUMMARY);
+      if (requestId === requestSequence.current) {
+        setServices(data?.services || []);
+        setSummary(data?.summary || DEFAULT_SUMMARY);
+      }
       return data;
     } catch (err) {
-      setError(err.message || 'Failed to load services.');
+      if (requestId === requestSequence.current) {
+        setError(err.message || 'Failed to load services.');
+      }
       return null;
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
